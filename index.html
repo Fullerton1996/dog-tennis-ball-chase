@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dog Tennis Ball Chase</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --apple-blue: #007AFF;
+            --apple-green: #34C759;
+            --apple-orange: #FF9500;
+            --apple-red: #FF3B30;
+            --apple-purple: #AF52DE;
+            --apple-gray: #8E8E93;
+            --apple-dark-gray: #1C1C1E;
+            --apple-light-gray: #F2F2F7;
+            --apple-card-bg: rgba(255, 255, 255, 0.8);
+            --apple-blur: blur(20px);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            cursor: none;
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(135deg, #87CEEB 0%, #98FB98 50%, #F0E68C 100%);
+            cursor: none;
+        }
+
+        #gameUI {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            background: var(--apple-card-bg);
+            backdrop-filter: var(--apple-blur);
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 10;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--apple-dark-gray);
+        }
+
+        .stat-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 12px;
+            font-size: 18px;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            color: var(--apple-blue);
+        }
+
+        #gameOverScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--apple-card-bg);
+            backdrop-filter: var(--apple-blur);
+            color: var(--apple-dark-gray);
+            padding: 40px;
+            border-radius: 24px;
+            text-align: center;
+            display: none;
+            z-index: 20;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            max-width: 400px;
+        }
+
+        #gameOverScreen h1 {
+            margin: 0 0 24px 0;
+            font-size: 36px;
+            font-weight: 700;
+            color: var(--apple-red);
+        }
+
+        #gameOverScreen p {
+            margin: 12px 0;
+            font-size: 18px;
+            font-weight: 400;
+        }
+
+        #restartBtn {
+            background: var(--apple-blue);
+            color: white;
+            border: none;
+            padding: 16px 32px;
+            font-size: 17px;
+            font-weight: 600;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-top: 24px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 16px rgba(0, 122, 255, 0.3);
+        }
+
+        #restartBtn:hover {
+            background: #0056CC;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 122, 255, 0.4);
+        }
+
+        #restartBtn:active {
+            transform: translateY(0);
+        }
+
+        #tennisBallCursor {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            pointer-events: none;
+            z-index: 15;
+            transition: transform 0.1s ease-out;
+            font-size: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .bite-effect {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 59, 48, 0.8) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 12;
+            animation: bitePulse 0.3s ease-out;
+        }
+
+        @keyframes bitePulse {
+            0% { transform: scale(0); opacity: 1; }
+            100% { transform: scale(1); opacity: 0; }
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: var(--apple-orange);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 11;
+        }
+
+        #musicControls {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            background: var(--apple-card-bg);
+            backdrop-filter: var(--apple-blur);
+            border-radius: 16px;
+            padding: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 10;
+        }
+
+        #musicToggle {
+            background: var(--apple-blue);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 16px rgba(0, 122, 255, 0.3);
+        }
+
+        #musicToggle:hover {
+            background: #0056CC;
+            transform: translateY(-2px);
+        }
+
+        #musicToggle.muted {
+            background: var(--apple-gray);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="gameUI">
+            <div class="stat-item">
+                <div class="stat-icon">🐶</div>
+                <div>Dogs: <span class="stat-value" id="dogCount">1</span></div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">⏱️</div>
+                <div>Time: <span class="stat-value" id="gameTime">0</span>s</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-icon">🏆</div>
+                <div>Score: <span class="stat-value" id="score">0</span></div>
+            </div>
+        </div>
+        <div id="gameOverScreen">
+            <h1>🎾 Game Over! 🐶</h1>
+            <p>You were caught by <span id="finalDogCount">0</span> dogs!</p>
+            <p>Survived for <span id="finalTime">0</span> seconds</p>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button id="restartBtn">Play Again</button>
+        </div>
+        <div id="tennisBallCursor">🎾</div>
+        <div id="musicControls">
+            <button id="musicToggle">🔊 Music On</button>
+        </div>
+    </div>
+
+    <script>
+        class DogTennisBallGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.tennisBallCursor = document.getElementById('tennisBallCursor');
+                
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+                
+                this.gameState = {
+                    isRunning: true,
+                    startTime: Date.now(),
+                    score: 0,
+                    dogs: [],
+                    maxDogs: 1,
+                    spawnTimer: 0,
+                    spawnInterval: 2000, // Faster initial spawn
+                    particles: [],
+                    biteEffects: []
+                };
+                
+                this.cursor = { x: 0, y: 0 };
+                this.dogEmojis = ['🐶'];
+                
+                // Audio system
+                this.musicEnabled = true;
+                this.backgroundMusic = null;
+                this.dogBarkIndex = 0;
+                this.dogBarkSounds = [];
+                this.biteSound = null;
+                this.initAudio();
+                
+                this.setupEventListeners();
+                this.gameLoop();
+            }
+            
+            resizeCanvas() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+            
+            initAudio() {
+                try {
+                    // Load background music
+                    this.backgroundMusic = new Audio('music.mp3');
+                    this.backgroundMusic.loop = true;
+                    this.backgroundMusic.volume = 0.3;
+                    
+                    // Load dog bark sounds
+                    this.dogBarkSounds = [
+                        new Audio('dog-bark-1.mp3'),
+                        new Audio('dog-bark-2.mp3'),
+                        new Audio('dog-bark-3.mp3')
+                    ];
+                    
+                    // Set volume for dog barks
+                    this.dogBarkSounds.forEach(bark => {
+                        bark.volume = 0.5;
+                    });
+                    
+                    // Load bite sound
+                    this.biteSound = new Audio('dog-bark-1.mp3'); // Using bark 1 as bite sound for now
+                    this.biteSound.volume = 0.4;
+                    
+                    // Start background music
+                    this.startBackgroundMusic();
+                    
+                } catch (e) {
+                    console.log('Audio files not found, using fallback');
+                }
+            }
+            
+            startBackgroundMusic() {
+                if (this.backgroundMusic && this.musicEnabled) {
+                    this.backgroundMusic.play().catch(e => {
+                        console.log('Background music requires user interaction first:', e);
+                    });
+                }
+            }
+            
+            
+            playDogBark() {
+                if (!this.musicEnabled || this.dogBarkSounds.length === 0) return;
+                
+                // Play alternating dog bark sounds
+                const currentBark = this.dogBarkSounds[this.dogBarkIndex];
+                currentBark.currentTime = 0; // Reset to beginning
+                currentBark.play().catch(e => {
+                    console.log('Dog bark audio requires user interaction first');
+                });
+                
+                // Move to next bark sound
+                this.dogBarkIndex = (this.dogBarkIndex + 1) % this.dogBarkSounds.length;
+            }
+            
+            playBiteSound() {
+                if (!this.musicEnabled || !this.biteSound) return;
+                
+                // Play bite sound
+                this.biteSound.currentTime = 0; // Reset to beginning
+                this.biteSound.play().catch(e => {
+                    console.log('Bite sound audio requires user interaction first');
+                });
+            }
+            
+            toggleMusic() {
+                this.musicEnabled = !this.musicEnabled;
+                const button = document.getElementById('musicToggle');
+                
+                if (this.musicEnabled) {
+                    button.textContent = '🔊 Music On';
+                    button.classList.remove('muted');
+                    // Resume background music
+                    if (this.backgroundMusic) {
+                        this.backgroundMusic.play().catch(e => {
+                            console.log('Background music requires user interaction first');
+                        });
+                    }
+                } else {
+                    button.textContent = '🔇 Music Off';
+                    button.classList.add('muted');
+                    // Pause background music
+                    if (this.backgroundMusic) {
+                        this.backgroundMusic.pause();
+                    }
+                }
+            }
+            
+            
+            
+            
+            setupEventListeners() {
+                document.addEventListener('mousemove', (e) => {
+                    this.cursor.x = e.clientX;
+                    this.cursor.y = e.clientY;
+                    this.tennisBallCursor.style.left = (e.clientX - 16) + 'px';
+                    this.tennisBallCursor.style.top = (e.clientY - 16) + 'px';
+                });
+                
+                document.getElementById('restartBtn').addEventListener('click', () => {
+                    this.restartGame();
+                });
+                
+                document.getElementById('musicToggle').addEventListener('click', () => {
+                    this.toggleMusic();
+                });
+                
+                // Start audio on first user interaction
+                document.addEventListener('click', () => {
+                    if (this.backgroundMusic && this.musicEnabled) {
+                        this.backgroundMusic.play().catch(e => {
+                            console.log('Audio autoplay blocked, user needs to interact');
+                        });
+                    }
+                }, { once: true });
+            }
+            
+            spawnDog() {
+                const side = Math.floor(Math.random() * 4);
+                let x, y;
+                
+                switch(side) {
+                    case 0: x = Math.random() * this.canvas.width; y = -60; break;
+                    case 1: x = this.canvas.width + 60; y = Math.random() * this.canvas.height; break;
+                    case 2: x = Math.random() * this.canvas.width; y = this.canvas.height + 60; break;
+                    case 3: x = -60; y = Math.random() * this.canvas.height; break;
+                }
+                
+                this.gameState.dogs.push({
+                    x: x,
+                    y: y,
+                    speed: 2 + Math.random() * 3, // Faster base speed
+                    angle: 0,
+                    animationFrame: 0,
+                    animationSpeed: 0.3,
+                    isBiting: false,
+                    biteTimer: 0,
+                    excitement: 0,
+                    targetX: this.cursor.x,
+                    targetY: this.cursor.y,
+                    emoji: this.dogEmojis[Math.floor(Math.random() * this.dogEmojis.length)]
+                });
+                
+                // Play dog bark when spawning
+                this.playDogBark();
+            }
+            
+            updateDogs() {
+                this.gameState.dogs.forEach((dog, index) => {
+                    // Calculate direction to cursor with some prediction
+                    const dx = this.cursor.x - dog.x;
+                    const dy = this.cursor.y - dog.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // Increase excitement when close to tennis ball
+                    dog.excitement = Math.max(0, 1 - (distance / 200));
+                    
+                    if (distance > 0) {
+                        // Enhanced AI - dogs predict cursor movement
+                        const predictionFactor = 0.3;
+                        const predictedX = this.cursor.x + (this.cursor.x - dog.targetX) * predictionFactor;
+                        const predictedY = this.cursor.y + (this.cursor.y - dog.targetY) * predictionFactor;
+                        
+                        const predDx = predictedX - dog.x;
+                        const predDy = predictedY - dog.y;
+                        const predDistance = Math.sqrt(predDx * predDx + predDy * predDy);
+                        
+                        if (predDistance > 0) {
+                            const speedMultiplier = 1 + dog.excitement * 0.5; // Faster when excited
+                            dog.x += (predDx / predDistance) * dog.speed * speedMultiplier;
+                            dog.y += (predDy / predDistance) * dog.speed * speedMultiplier;
+                            dog.angle = Math.atan2(predDy, predDx);
+                        }
+                        
+                        dog.targetX = this.cursor.x;
+                        dog.targetY = this.cursor.y;
+                    }
+                    
+                    // Update animation and biting
+                    dog.animationFrame += dog.animationSpeed;
+                    
+                    // Bite animation when close
+                    if (distance < 50) {
+                        if (!dog.isBiting) {
+                            // Play bite sound when starting to bite
+                            this.playBiteSound();
+                        }
+                        dog.isBiting = true;
+                        dog.biteTimer = 20; // 20 frames of biting
+                        
+                        // Create bite effect
+                        this.createBiteEffect(dog.x, dog.y);
+                        
+                        // Create particles
+                        this.createParticles(dog.x, dog.y, 5);
+                    } else if (dog.biteTimer > 0) {
+                        dog.biteTimer--;
+                    } else {
+                        dog.isBiting = false;
+                    }
+                    
+                    // Check collision with tennis ball
+                    if (distance < 25) {
+                        this.createBiteEffect(this.cursor.x, this.cursor.y);
+                        this.createParticles(this.cursor.x, this.cursor.y, 10);
+                        this.playBiteSound(); // Play bite sound on game over
+                        this.gameOver();
+                    }
+                });
+            }
+            
+            createBiteEffect(x, y) {
+                this.gameState.biteEffects.push({
+                    x: x,
+                    y: y,
+                    life: 18 // 18 frames at 60fps = 0.3 seconds
+                });
+            }
+            
+            createParticles(x, y, count) {
+                for (let i = 0; i < count; i++) {
+                    this.gameState.particles.push({
+                        x: x,
+                        y: y,
+                        vx: (Math.random() - 0.5) * 8,
+                        vy: (Math.random() - 0.5) * 8,
+                        life: 30,
+                        maxLife: 30
+                    });
+                }
+            }
+            
+            updateParticles() {
+                this.gameState.particles = this.gameState.particles.filter(particle => {
+                    particle.x += particle.vx;
+                    particle.y += particle.vy;
+                    particle.vy += 0.2; // Gravity
+                    particle.life--;
+                    return particle.life > 0;
+                });
+                
+                this.gameState.biteEffects = this.gameState.biteEffects.filter(effect => {
+                    effect.life--;
+                    return effect.life > 0;
+                });
+            }
+            
+            drawDogs() {
+                this.gameState.dogs.forEach(dog => {
+                    this.ctx.save();
+                    this.ctx.translate(dog.x, dog.y);
+                    
+                    // Enhanced bounce animation based on excitement
+                    const bounce = Math.sin(dog.animationFrame) * (2 + dog.excitement * 3);
+                    this.ctx.translate(0, bounce);
+                    
+                    // Scale based on excitement
+                    const scale = 1 + dog.excitement * 0.1;
+                    this.ctx.scale(scale, scale);
+                    
+                    // Draw dog emoji
+                    this.ctx.font = '60px Arial';
+                    this.ctx.textAlign = 'center';
+                    this.ctx.textBaseline = 'middle';
+                    
+                    // Add rotation for movement direction
+                    this.ctx.rotate(dog.angle);
+                    
+                    this.ctx.fillText(dog.emoji, 0, 0);
+                    this.ctx.restore();
+                });
+            }
+            
+            drawParticles() {
+                this.gameState.particles.forEach(particle => {
+                    const alpha = particle.life / particle.maxLife;
+                    this.ctx.save();
+                    this.ctx.globalAlpha = alpha;
+                    this.ctx.fillStyle = '#FF9500';
+                    this.ctx.beginPath();
+                    this.ctx.arc(particle.x, particle.y, 2, 0, 2 * Math.PI);
+                    this.ctx.fill();
+                    this.ctx.restore();
+                });
+            }
+            
+            drawBiteEffects() {
+                this.gameState.biteEffects.forEach(effect => {
+                    const alpha = effect.life / 18;
+                    const scale = 1 - alpha;
+                    this.ctx.save();
+                    this.ctx.globalAlpha = alpha;
+                    this.ctx.fillStyle = '#FF3B30';
+                    this.ctx.beginPath();
+                    this.ctx.arc(effect.x, effect.y, 20 * scale, 0, 2 * Math.PI);
+                    this.ctx.fill();
+                    this.ctx.restore();
+                });
+            }
+            
+            updateGame() {
+                if (!this.gameState.isRunning) return;
+                
+                const currentTime = Date.now();
+                const elapsedTime = (currentTime - this.gameState.startTime) / 1000;
+                
+                // Update spawn timer
+                this.gameState.spawnTimer += 16;
+                
+                // More aggressive spawning
+                if (this.gameState.spawnTimer >= this.gameState.spawnInterval) {
+                    if (this.gameState.dogs.length < this.gameState.maxDogs) {
+                        this.spawnDog();
+                    }
+                    this.gameState.spawnTimer = 0;
+                }
+                
+                // Much more intense difficulty scaling - UNLIMITED DOGS!
+                this.gameState.maxDogs = Math.floor(elapsedTime / 5) + 1; // Every 5 seconds, no limit
+                this.gameState.spawnInterval = Math.max(800, 2000 - (elapsedTime * 80)); // Much faster spawning
+                
+                // Update score with more rewarding system
+                this.gameState.score = Math.floor(elapsedTime * 15) + (this.gameState.dogs.length * 10);
+                
+                this.updateDogs();
+                this.updateParticles();
+                this.updateUI(elapsedTime);
+            }
+            
+            
+            hslToRgb(h, s, l) {
+                h /= 360;
+                s /= 100;
+                l /= 100;
+                
+                const hue2rgb = (p, q, t) => {
+                    if (t < 0) t += 1;
+                    if (t > 1) t -= 1;
+                    if (t < 1/6) return p + (q - p) * 6 * t;
+                    if (t < 1/2) return q;
+                    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                    return p;
+                };
+                
+                let r, g, b;
+                if (s === 0) {
+                    r = g = b = l; // achromatic
+                } else {
+                    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                    const p = 2 * l - q;
+                    r = hue2rgb(p, q, h + 1/3);
+                    g = hue2rgb(p, q, h);
+                    b = hue2rgb(p, q, h - 1/3);
+                }
+                
+                return `rgb(${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)})`;
+            }
+            
+            updateUI(elapsedTime) {
+                document.getElementById('dogCount').textContent = this.gameState.dogs.length;
+                document.getElementById('gameTime').textContent = Math.floor(elapsedTime);
+                document.getElementById('score').textContent = this.gameState.score;
+            }
+            
+            draw() {
+                // Dynamic color-changing background that gets more intense over time
+                const currentTime = Date.now();
+                const elapsedTime = (currentTime - this.gameState.startTime) / 1000;
+                
+                // Calculate intensity based on game time (0 to 1)
+                const intensity = Math.min(1, elapsedTime / 30); // Max intensity after 30 seconds
+                
+                // Create dynamic colors that change over time
+                const timeOffset = elapsedTime * 0.5; // Speed of color change
+                const hue1 = (120 + Math.sin(timeOffset) * 60 + intensity * 120) % 360;
+                const hue2 = (240 + Math.cos(timeOffset * 1.3) * 60 + intensity * 120) % 360;
+                const hue3 = (60 + Math.sin(timeOffset * 0.8) * 60 + intensity * 120) % 360;
+                
+                // Convert HSL to RGB
+                const color1 = this.hslToRgb(hue1, 70 + intensity * 20, 60 + intensity * 20);
+                const color2 = this.hslToRgb(hue2, 70 + intensity * 20, 60 + intensity * 20);
+                const color3 = this.hslToRgb(hue3, 70 + intensity * 20, 60 + intensity * 20);
+                
+                const gradient = this.ctx.createLinearGradient(0, 0, this.canvas.width, this.canvas.height);
+                gradient.addColorStop(0, color1);
+                gradient.addColorStop(0.5, color2);
+                gradient.addColorStop(1, color3);
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                this.drawDogs();
+                this.drawParticles();
+                this.drawBiteEffects();
+            }
+            
+            gameOver() {
+                this.gameState.isRunning = false;
+                document.getElementById('finalDogCount').textContent = this.gameState.dogs.length;
+                document.getElementById('finalTime').textContent = Math.floor((Date.now() - this.gameState.startTime) / 1000);
+                document.getElementById('finalScore').textContent = this.gameState.score;
+                document.getElementById('gameOverScreen').style.display = 'block';
+            }
+            
+            restartGame() {
+                this.gameState = {
+                    isRunning: true,
+                    startTime: Date.now(),
+                    score: 0,
+                    dogs: [],
+                    maxDogs: 1,
+                    spawnTimer: 0,
+                    spawnInterval: 2000,
+                    particles: [],
+                    biteEffects: []
+                };
+                document.getElementById('gameOverScreen').style.display = 'none';
+                
+                // Reset cursor position
+                this.cursor.x = window.innerWidth / 2;
+                this.cursor.y = window.innerHeight / 2;
+                this.tennisBallCursor.style.left = (this.cursor.x - 16) + 'px';
+                this.tennisBallCursor.style.top = (this.cursor.y - 16) + 'px';
+                
+                // Resume background music if needed
+                if (this.backgroundMusic && this.musicEnabled) {
+                    this.backgroundMusic.play().catch(e => {
+                        console.log('Background music requires user interaction first');
+                    });
+                }
+            }
+            
+            gameLoop() {
+                this.updateGame();
+                this.draw();
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+        
+        // Start the game when page loads
+        window.addEventListener('load', () => {
+            new DogTennisBallGame();
+        });
+    </script>
+</body>
+</html>
